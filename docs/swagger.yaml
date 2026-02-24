@@ -1,0 +1,379 @@
+basePath: /api/v1
+definitions:
+  controller.CreateRoomRequest:
+    properties:
+      movie:
+        type: string
+      posterUrl:
+        type: string
+      price:
+        type: number
+      rows:
+        type: integer
+      seatsPerRow:
+        type: integer
+      time:
+        type: string
+    required:
+    - movie
+    - price
+    - rows
+    - seatsPerRow
+    - time
+    type: object
+  controller.ErrorResponse:
+    properties:
+      error:
+        type: string
+    type: object
+  controller.ReleaseSeatRequest:
+    properties:
+      roomId:
+        type: string
+      seatId:
+        type: string
+      userId:
+        type: string
+    required:
+    - roomId
+    - seatId
+    - userId
+    type: object
+  controller.RoomResponse:
+    properties:
+      createdAt:
+        type: string
+      id:
+        type: string
+      movie:
+        type: string
+      posterUrl:
+        type: string
+      price:
+        type: number
+      time:
+        type: string
+    type: object
+  controller.RoomStatusResponse:
+    properties:
+      activeUsers:
+        type: integer
+      roomId:
+        type: string
+      users:
+        items:
+          type: string
+        type: array
+    type: object
+  controller.RoomsResponse:
+    properties:
+      rooms:
+        items:
+          $ref: '#/definitions/model.Room'
+        type: array
+    type: object
+  controller.SeatsResponse:
+    properties:
+      seats:
+        items:
+          $ref: '#/definitions/model.Seat'
+        type: array
+    type: object
+  controller.SelectSeatRequest:
+    properties:
+      roomId:
+        type: string
+      seatId:
+        type: string
+      userId:
+        type: string
+    required:
+    - roomId
+    - seatId
+    - userId
+    type: object
+  model.Room:
+    properties:
+      createdAt:
+        type: string
+      id:
+        type: string
+      movie:
+        type: string
+      posterUrl:
+        type: string
+      price:
+        type: number
+      time:
+        type: string
+    type: object
+  model.Seat:
+    properties:
+      id:
+        type: string
+      number:
+        type: integer
+      roomId:
+        type: string
+      row:
+        type: string
+      status:
+        $ref: '#/definitions/model.SeatStatus'
+      userId:
+        type: string
+      version:
+        type: integer
+    type: object
+  model.SeatStatus:
+    enum:
+    - AVAILABLE
+    - SELECTED
+    - BOOKED
+    type: string
+    x-enum-varnames:
+    - SeatAvailable
+    - SeatSelected
+    - SeatBooked
+  usecase.CreateRoomOutput:
+    properties:
+      room:
+        $ref: '#/definitions/model.Room'
+    type: object
+  usecase.ReleaseSeatOutput:
+    properties:
+      message:
+        type: string
+      success:
+        type: boolean
+    type: object
+  usecase.SelectSeatOutput:
+    properties:
+      message:
+        type: string
+      success:
+        type: boolean
+    type: object
+info:
+  contact: {}
+  description: API para gestión de salas y asientos de cine en tiempo real.
+  title: RT API
+  version: "1.0"
+paths:
+  /rooms:
+    get:
+      description: Obtiene todas las salas registradas
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/controller.RoomsResponse'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/controller.ErrorResponse'
+      summary: Listar salas
+      tags:
+      - rooms
+    post:
+      consumes:
+      - application/json
+      description: Crea una sala de cine y genera sus asientos
+      parameters:
+      - description: Datos de la sala
+        in: body
+        name: payload
+        required: true
+        schema:
+          $ref: '#/definitions/controller.CreateRoomRequest'
+      produces:
+      - application/json
+      responses:
+        "201":
+          description: Created
+          schema:
+            $ref: '#/definitions/usecase.CreateRoomOutput'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/controller.ErrorResponse'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/controller.ErrorResponse'
+      summary: Crear sala
+      tags:
+      - rooms
+  /rooms/{roomId}:
+    get:
+      description: Obtiene el detalle de una sala
+      parameters:
+      - description: ID de la sala
+        in: path
+        name: roomId
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/controller.RoomResponse'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/controller.ErrorResponse'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/controller.ErrorResponse'
+      summary: Obtener sala por ID
+      tags:
+      - rooms
+  /rooms/{roomId}/seats:
+    get:
+      description: Obtiene todos los asientos de una sala
+      parameters:
+      - description: ID de la sala
+        in: path
+        name: roomId
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/controller.SeatsResponse'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/controller.ErrorResponse'
+      summary: Listar asientos por sala
+      tags:
+      - seats
+  /rooms/{roomId}/status:
+    get:
+      description: Retorna usuarios activos conectados por WebSocket en una sala
+      parameters:
+      - description: ID de la sala
+        in: path
+        name: roomId
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/controller.RoomStatusResponse'
+      summary: Estado WebSocket de sala
+      tags:
+      - websocket
+  /seats/release:
+    post:
+      consumes:
+      - application/json
+      description: Libera un asiento seleccionado por el usuario
+      parameters:
+      - description: Datos para liberar asiento
+        in: body
+        name: payload
+        required: true
+        schema:
+          $ref: '#/definitions/controller.ReleaseSeatRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/usecase.ReleaseSeatOutput'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/controller.ErrorResponse'
+        "409":
+          description: Conflict
+          schema:
+            $ref: '#/definitions/usecase.ReleaseSeatOutput'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/controller.ErrorResponse'
+      summary: Liberar asiento
+      tags:
+      - seats
+  /seats/select:
+    post:
+      consumes:
+      - application/json
+      description: Marca un asiento como seleccionado para un usuario
+      parameters:
+      - description: Datos para seleccionar asiento
+        in: body
+        name: payload
+        required: true
+        schema:
+          $ref: '#/definitions/controller.SelectSeatRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/usecase.SelectSeatOutput'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/controller.ErrorResponse'
+        "409":
+          description: Conflict
+          schema:
+            $ref: '#/definitions/usecase.SelectSeatOutput'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/controller.ErrorResponse'
+      summary: Seleccionar asiento
+      tags:
+      - seats
+  /ws:
+    get:
+      description: Establece conexión WebSocket para eventos en tiempo real por sala
+      parameters:
+      - description: ID de la sala
+        in: query
+        name: roomId
+        required: true
+        type: string
+      - description: ID del usuario
+        in: query
+        name: userId
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "101":
+          description: Switching Protocols
+          schema:
+            type: string
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/controller.ErrorResponse'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/controller.ErrorResponse'
+      summary: Conectar WebSocket
+      tags:
+      - websocket
+schemes:
+- http
+swagger: "2.0"
