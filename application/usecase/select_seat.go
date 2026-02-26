@@ -61,7 +61,7 @@ func (uc *SelectSeatUseCase) Execute(ctx context.Context, input SelectSeatInput)
 
 	uc.eventPublisher.Publish(model.WebSocketMessage{
 		Type:    model.MessageSeatUpdated,
-		RoomID:  input.RoomID,
+		RoomID:  seat.RoomID,
 		UserID:  input.UserID,
 		Payload: seat,
 	})

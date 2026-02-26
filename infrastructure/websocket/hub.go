@@ -59,20 +59,23 @@ func (h *Hub) Run() {
 			h.mutex.Unlock()
 
 		case message := <-h.Broadcast:
-			h.mutex.RLock()
+			h.mutex.Lock()
 
-			if clients, ok := h.Rooms[message.RoomID]; ok {
+			for roomID, clients := range h.Rooms {
 				for client := range clients {
 					select {
 					case client.Send <- message:
 					default:
-
 						close(client.Send)
 						delete(clients, client)
 					}
 				}
+
+				if len(clients) == 0 {
+					delete(h.Rooms, roomID)
+				}
 			}
-			h.mutex.RUnlock()
+			h.mutex.Unlock()
 		}
 	}
 }
@@ -84,7 +87,8 @@ func (h *Hub) notifyUserJoined(newClient *Client) {
 	if clients, ok := h.Rooms[newClient.RoomID]; ok {
 		for client := range clients {
 			if client.ID != newClient.ID {
-				client.Send <- Message{
+				select {
+				case client.Send <- Message{
 					Type:   UserJoined,
 					RoomID: newClient.RoomID,
 					UserID: newClient.ID,
@@ -92,6 +96,8 @@ func (h *Hub) notifyUserJoined(newClient *Client) {
 						"userId":  newClient.ID,
 						"message": "Un usuario se ha unido a la sala",
 					},
+				}:
+				default:
 				}
 			}
 		}

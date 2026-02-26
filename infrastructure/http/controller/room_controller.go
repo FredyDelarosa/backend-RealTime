@@ -24,8 +24,8 @@ type CreateRoomRequest struct {
 	PosterURL   string  `json:"posterUrl"`
 	Time        string  `json:"time" binding:"required"`
 	Price       float64 `json:"price" binding:"required"`
-	Rows        int     `json:"rows" binding:"required"`
-	SeatsPerRow int     `json:"seatsPerRow" binding:"required"`
+	Rows        int     `json:"rows" binding:"required,gte=1"`
+	SeatsPerRow int     `json:"seatsPerRow" binding:"required,gte=1"`
 }
 
 // Create crea una nueva sala con su distribución de asientos.
